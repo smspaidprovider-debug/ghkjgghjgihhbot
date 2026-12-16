@@ -59,7 +59,7 @@ except ValueError:
     )
 BOT_USERNAME = ""
 BOT_NAME = ""
-DB_PATH = "data/bot.db"
+DB_PATH = os.environ.get("DB_PATH") or "data/bot.db"
 
 # ==========================================
 # Premium Emoji Database
@@ -151,7 +151,7 @@ DEFAULT_CUSTOM_MESSAGES = {
 # ==========================================
 import sqlite3
 
-os.makedirs("data", exist_ok=True)
+os.makedirs(os.path.dirname(DB_PATH) or "data", exist_ok=True)
 
 # ==========================================
 # Local Numbers Folder (human-readable file backup, per service+country)
@@ -14163,8 +14163,40 @@ def _at_handle_callback_inner(call, chat_id, msg_id, data):
         _at_edit(chat_id, msg_id, txt, kb)
 
 
+def _start_health_server():
+    port_raw = os.environ.get("PORT", "").strip()
+    if not port_raw or not port_raw.isdigit():
+        return
+    port = int(port_raw)
+    try:
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class _HealthHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                return
+
+        srv = ThreadingHTTPServer(("0.0.0.0", port), _HealthHandler)
+        threading.Thread(target=srv.serve_forever, daemon=True, name="render-health").start()
+        print(f"🌐 Health server listening on 0.0.0.0:{port}")
+    except Exception as e:
+        print(f"⚠️ Health server failed on port {port}: {e}")
+
+
 def main():
     global BOT_USERNAME, BOT_NAME
+    _start_health_server()
+    try:
+        api_call("deleteWebhook?drop_pending_updates=false")
+    except Exception:
+        pass
     res = api_call("getMe")
     if res.get("ok"):
         BOT_USERNAME = res["result"]["username"]
