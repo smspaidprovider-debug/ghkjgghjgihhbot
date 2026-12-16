@@ -637,7 +637,7 @@ def format_currency(amount):
     converted = amount * rate
 
     if converted == 0:
-        return f"0.00 {symbol}"
+        return "৳0.00"
 
     if abs(converted) >= 1:
         formatted = f"{converted:.2f}"
@@ -652,7 +652,7 @@ def format_currency(amount):
             if dec_len < 2:
                 formatted += "0" * (2 - dec_len)
 
-    return f"{formatted} {symbol}"
+    return f"৳{formatted}"
 
 def parse_currency_input(entered_amount):
     """Convert a price the admin typed in the currently-selected display
@@ -5544,23 +5544,25 @@ def get_cancel_kb():
 def main_menu(user_id):
     kb = [
         [
-            {"text": "Get Number", "style": "primary"},
-            {"text": "BULK NUMBER", "style": "success"}
+            {"text": "📞 Get Number"},
         ],
         [
-            {"text": "Balance", "style": "success"},
-            {"text": "Withdraw", "style": "primary"}
+            {"text": "📁 BULK NUMBER", "style": "success"},
         ],
         [
-            {"text": "2FA", "style": "success"},
-            {"text": "Support", "style": "primary"}
+            {"text": "💰 Balance"},
+            {"text": "💸 Withdraw"},
         ],
         [
-            {"text": "Stats", "style": "success"}
+            {"text": "🧪 2FA"},
+        ],
+        [
+            {"text": "🚨 Support"},
+            {"text": "📊 Stats"},
         ],
     ]
     if is_admin(user_id):
-        kb[-1].append({"text": "Admin Panel", "icon_custom_emoji_id": "5420155432272438703", "style": "danger"})
+        kb.append([{"text": "Admin Panel", "icon_custom_emoji_id": "5420155432272438703", "style": "danger"}])
     return {"keyboard": kb, "resize_keyboard": True}
 
 def get_admin_text():
@@ -7463,13 +7465,19 @@ def _handle_message_inner(msg):
         return
         
     MAIN_MENU_CMDS = [
-        "Get Number", "BULK NUMBER", "Balance", "Withdraw", "2FA", "Support", "Stats",
+        "📞 Get Number", "Get Number",
+        "📁 BULK NUMBER", "BULK NUMBER",
+        "💰 Balance", "Balance",
+        "💸 Withdraw", "Withdraw",
+        "🧪 2FA", "2FA",
+        "🚨 Support", "Support",
+        "📊 Stats", "Stats",
         "GET NUMBER", "TRAFFIC", "Refer", "PROFILE", "WITHDRAWAL", "SUPPORT", "LEADERBOARD",
         "Admin Panel", "/methods", "/bulk",
     ]
     
     is_main_cmd = False
-    if text in MAIN_MENU_CMDS or text.startswith("/start") or text.split("@")[0].strip().lower() in ("/methods", "/bulk") or text.strip().upper() == "BULK NUMBER":
+    if text in MAIN_MENU_CMDS or text.startswith("/start") or text.split("@")[0].strip().lower() in ("/methods", "/bulk") or text.strip().upper() in ("BULK NUMBER", "📁 BULK NUMBER"):
         if chat_id in user_states: del user_states[chat_id]
         if chat_id in temp_data: del temp_data[chat_id]
         is_main_cmd = True
@@ -8938,7 +8946,7 @@ def _handle_message_inner(msg):
         txt, markup = build_traffic_ui()
         send_message(chat_id, txt, reply_markup=markup)
 
-    elif text == "Stats":
+    elif text in ("Stats", "📊 Stats"):
         stats_txt = (
             f"📊 <b>Stats</b>\n"
             f"__________________________\n\n"
@@ -8954,7 +8962,7 @@ def _handle_message_inner(msg):
         ]}
         send_message(chat_id, render_body_text(stats_txt), reply_markup=kb)
 
-    elif text == "2FA":
+    elif text in ("2FA", "🧪 2FA"):
         with db_lock:
             _c2 = get_db_conn()
             rows_2fa = _c2.execute(
@@ -9003,7 +9011,7 @@ def _handle_message_inner(msg):
         ]
         send_message(chat_id, render_body_text(txt), reply_markup={"inline_keyboard": kb})
 
-    elif text in ("Withdraw", "WITHDRAWAL") or text.split("@")[0].strip().lower() == "/methods":
+    elif text in ("Withdraw", "WITHDRAWAL", "💸 Withdraw") or text.split("@")[0].strip().lower() == "/methods":
         if not bot_settings["withdraw_on"]:
             send_message(chat_id, render_body_text(f"{PEM['no']} Withdrawals are currently disabled."))
             return
@@ -9031,7 +9039,7 @@ def _handle_message_inner(msg):
         kb.append([{"text": "❌ Cancel", "callback_data": "close_msg", "style": "danger"}])
         send_message(chat_id, txt, reply_markup={"inline_keyboard": kb})
 
-    elif text in ("Balance", "PROFILE"):
+    elif text in ("Balance", "PROFILE", "💰 Balance"):
         u_data = get_user(chat_id)
         bal = round(u_data.get('balance', 0.0), 4)
         deposit_bal = round(float(u_data.get('deposit_balance', 0.0) or 0.0), 4)
@@ -9067,7 +9075,7 @@ def _handle_message_inner(msg):
     elif text == "Admin Panel" and is_admin(chat_id):
         send_message(chat_id, get_admin_text(), reply_markup=admin_panel_keyboard())
 
-    elif text in ("Get Number", "GET NUMBER"):
+    elif text in ("Get Number", "GET NUMBER", "📞 Get Number"):
         local_srvs = set([b["service"] for b in number_batches.values() if b["numbers"]])
         voltx_srvs  = set(bot_settings.get("voltx_services", {}).keys())
         stex_srvs   = set(bot_settings.get("stex_services",  {}).keys())
@@ -9088,7 +9096,7 @@ def _handle_message_inner(msg):
                 kb.append([_svc_btn(s, f"g_s_{s}", "primary", label_override=lbl)])
             send_message(chat_id, txt, reply_markup={"inline_keyboard": kb})
 
-    elif text in ("Support", "SUPPORT"):
+    elif text in ("Support", "SUPPORT", "🚨 Support"):
         sup_link = (bot_settings.get("support_link", "") or "").strip()
         if sup_link.startswith("https://t.me/") and not sup_link.startswith("https://t.me/+"):
             sup_handle = "@" + sup_link.split("https://t.me/", 1)[1].strip("/")
@@ -9103,7 +9111,7 @@ def _handle_message_inner(msg):
         )
         send_message(chat_id, txt)
 
-    elif text.strip().upper() == "BULK NUMBER" or text.split("@")[0].strip().lower() == "/bulk":
+    elif text.strip().upper() in ("BULK NUMBER", "📁 BULK NUMBER") or text.split("@")[0].strip().lower() == "/bulk":
         if not bot_settings.get("bulk_enabled", True):
             send_message(chat_id, render_body_text("🚫 <b>Bulk Number system is currently disabled by admin.</b>"))
         else:
@@ -9696,8 +9704,7 @@ def handle_callback(call):
     elif data == "cancel_2fa":
         if chat_id in user_states: del user_states[chat_id]
         if chat_id in temp_data: del temp_data[chat_id]
-        edit_message(chat_id, msg_id, render_body_text("You have no 2FA secrets saved."), reply_markup={"inline_keyboard": [[{"text": "➕ Add 2FA", "callback_data": "gen_2fa"}]]})
-        answer_callback(call["id"])
+        handle_callback({"message": {"chat": {"id": chat_id}, "message_id": msg_id}, "data": "refresh_all_2fa", "id": call["id"], "from": call.get("from", {"id": chat_id})})
 
     elif data == "gen_2fa":
         user_states[chat_id] = "wait_for_2fa_key"
